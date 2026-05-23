@@ -45,6 +45,7 @@ export default function RecipeDetailPage() {
   const [comment, setComment] = useState("");
   const [nutrition, setNutrition] = useState<any>(null);
   const [loadingNutrition, setLoadingNutrition] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   const { data: recipe, isLoading } = useQuery({
     queryKey: ["recipe", id],
@@ -66,13 +67,23 @@ export default function RecipeDetailPage() {
     mutationFn: async (score: number) => {
       await api.post(`/recipes/${id}/ratings`, { score });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["recipe", id] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["recipe", id] });
+    },
   });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
       await api.post(`/recipes/${id}/save`, { collection_id: null });
     },
+    onSuccess: () => setSaved(true),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      await api.delete(`/recipes/${id}`);
+    },
+    onSuccess: () => router.push("/profile"),
   });
 
   const commentMutation = useMutation({
@@ -81,6 +92,16 @@ export default function RecipeDetailPage() {
     },
     onSuccess: () => {
       setComment("");
+      queryClient.invalidateQueries({ queryKey: ["comments", id] });
+      queryClient.invalidateQueries({ queryKey: ["recipe", id] });
+    },
+  });
+
+  const deleteCommentMutation = useMutation({
+    mutationFn: async (commentId: string) => {
+      await api.delete(`/recipes/${id}/comments/${commentId}`);
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["comments", id] });
     },
   });
@@ -93,7 +114,8 @@ export default function RecipeDetailPage() {
       const ingredients = recipe.ingredients.map((i: any) =>
         `${i.quantity} ${i.unit} ${i.name}`.trim()
       );
-      const { data } = await api.post("/ai/nutrition",
+      const { data } = await api.post(
+        "/ai/nutrition",
         { ingredients, servings: recipe.servings },
         { headers: { "X-API-Key": key } }
       );
@@ -104,9 +126,8 @@ export default function RecipeDetailPage() {
 
   if (isLoading) return (
     <div style={{ maxWidth: 800, margin: "0 auto", padding: "40px 16px" }}>
-      <div style={{ height: 400, background: "#f0f0ea", borderRadius: 16, marginBottom: 24 }} className="animate-pulse" />
-      <div style={{ height: 28, background: "#f0f0ea", borderRadius: 8, width: "60%", marginBottom: 12 }} className="animate-pulse" />
-      <div style={{ height: 16, background: "#f0f0ea", borderRadius: 8, width: "40%", marginBottom: 32 }} className="animate-pulse" />
+      <div style={{ height: 380, background: "#f0f0ea", borderRadius: 16, marginBottom: 24 }} />
+      <div style={{ height: 28, background: "#f0f0ea", borderRadius: 8, width: "60%", marginBottom: 12 }} />
     </div>
   );
 
@@ -118,45 +139,57 @@ export default function RecipeDetailPage() {
   );
 
   const totalTime = recipe.prep_time_minutes + recipe.cook_time_minutes;
+  const isOwner = user?.id === recipe.user_id;
 
   return (
     <div style={{ maxWidth: 800, margin: "0 auto", padding: "24px 16px 64px" }}>
 
-      {/* Back */}
-      <button onClick={() => router.back()} className="btn-secondary" style={{ marginBottom: 20, padding: "6px 12px", fontSize: 13 }}>
-        ← Back
-      </button>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+        <button onClick={() => router.back()} className="btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>
+          ← Back
+        </button>
+        {isOwner && (
+          <button
+            onClick={() => { if (confirm("Delete this recipe?")) deleteMutation.mutate(); }}
+            style={{ padding: "6px 14px", fontSize: 13, background: "none", border: "0.5px solid #F7C1C1", borderRadius: 8, color: "#A32D2D", cursor: "pointer" }}
+          >
+            Delete recipe
+          </button>
+        )}
+      </div>
 
-      {/* Hero image */}
       <div style={{ borderRadius: 16, overflow: "hidden", marginBottom: 28, height: 380 }}>
         <img src={getImageUrl(id)} alt={recipe.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </div>
 
-      {/* Header */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginBottom: 16 }}>
         <div>
           {recipe.cuisine_type && <span className="tag" style={{ marginBottom: 8, display: "inline-block" }}>{recipe.cuisine_type}</span>}
           <h1 style={{ fontSize: 26, fontWeight: 500, color: "#1a1a1a", marginBottom: 8 }}>{recipe.title}</h1>
           {recipe.description && <p style={{ fontSize: 15, color: "#666", lineHeight: 1.6 }}>{recipe.description}</p>}
         </div>
-        {isAuthenticated && (
-          <button onClick={() => saveMutation.mutate()} className="btn-secondary" style={{ whiteSpace: "nowrap", flexShrink: 0 }}>
-            ♡ Save
+        {isAuthenticated && !isOwner && (
+          <button
+            onClick={() => saveMutation.mutate()}
+            disabled={saved}
+            className="btn-secondary"
+            style={{ whiteSpace: "nowrap", flexShrink: 0, color: saved ? "var(--green-600)" : undefined }}
+          >
+            {saved ? "✓ Saved" : "♡ Save"}
           </button>
         )}
       </div>
 
-      {/* Meta */}
       <div style={{ display: "flex", gap: 20, fontSize: 14, color: "#666", marginBottom: 28, flexWrap: "wrap" }}>
         {totalTime > 0 && <span>⏱ {totalTime} min total</span>}
         {recipe.prep_time_minutes > 0 && <span>🔪 {recipe.prep_time_minutes} min prep</span>}
         {recipe.cook_time_minutes > 0 && <span>🍳 {recipe.cook_time_minutes} min cook</span>}
         {recipe.servings > 0 && <span>👥 {recipe.servings} servings</span>}
         {recipe.average_rating && <span style={{ color: "#BA7517", fontWeight: 500 }}>★ {recipe.average_rating}</span>}
+        {recipe.comment_count > 0 && <span>💬 {recipe.comment_count} comments</span>}
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 32 }}>
-        {/* Ingredients */}
         <div className="card" style={{ padding: 20 }}>
           <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 16, color: "#1a1a1a" }}>Ingredients</h2>
           <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -170,7 +203,6 @@ export default function RecipeDetailPage() {
           </ul>
         </div>
 
-        {/* Nutrition */}
         <div className="card" style={{ padding: 20 }}>
           <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 16, color: "#1a1a1a" }}>Nutrition</h2>
           {nutrition ? (
@@ -184,15 +216,15 @@ export default function RecipeDetailPage() {
               ].map(({ label, value }) => (
                 <div key={label} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                   <span style={{ color: "#888" }}>{label}</span>
-                  <span style={{ fontWeight: 500, color: "#1a1a1a" }}>{value}</span>
+                  <span style={{ fontWeight: 500 }}>{value}</span>
                 </div>
               ))}
               <p style={{ fontSize: 11, color: "#aaa", marginTop: 4 }}>{nutrition.disclaimer}</p>
             </div>
           ) : (
             <div style={{ textAlign: "center", paddingTop: 16 }}>
-              <p style={{ fontSize: 13, color: "#888", marginBottom: 14 }}>Get AI-estimated nutrition info for this recipe.</p>
-              <button onClick={handleNutrition} className="btn-primary" disabled={loadingNutrition} style={{ fontSize: 13, padding: "8px 16px" }}>
+              <p style={{ fontSize: 13, color: "#888", marginBottom: 14 }}>AI-estimated nutrition for this recipe.</p>
+              <button onClick={handleNutrition} className="btn-primary" disabled={loadingNutrition} style={{ fontSize: 13 }}>
                 {loadingNutrition ? "Analyzing..." : "Analyze nutrition"}
               </button>
             </div>
@@ -200,7 +232,6 @@ export default function RecipeDetailPage() {
         </div>
       </div>
 
-      {/* Steps */}
       <div className="card" style={{ padding: 20, marginBottom: 32 }}>
         <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 20, color: "#1a1a1a" }}>Instructions</h2>
         <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 16 }}>
@@ -215,11 +246,10 @@ export default function RecipeDetailPage() {
         </ol>
       </div>
 
-      {/* Rating */}
-      {isAuthenticated && (
+      {isAuthenticated && !isOwner && (
         <div className="card" style={{ padding: 20, marginBottom: 32 }}>
           <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 12, color: "#1a1a1a" }}>Rate this recipe</h2>
-          <div style={{ display: "flex", gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
             {[1, 2, 3, 4, 5].map((star) => (
               <button
                 key={star}
@@ -231,12 +261,11 @@ export default function RecipeDetailPage() {
                 ★
               </button>
             ))}
-            {rating > 0 && <span style={{ fontSize: 13, color: "#888", alignSelf: "center", marginLeft: 8 }}>Thanks for rating!</span>}
+            {rating > 0 && <span style={{ fontSize: 13, color: "#888", marginLeft: 8 }}>Thanks for rating!</span>}
           </div>
         </div>
       )}
 
-      {/* Comments */}
       <div>
         <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 16, color: "#1a1a1a" }}>
           Comments {comments?.total > 0 && <span style={{ color: "#888", fontWeight: 400 }}>({comments.total})</span>}
@@ -255,13 +284,13 @@ export default function RecipeDetailPage() {
               onClick={() => commentMutation.mutate()}
               className="btn-primary"
               disabled={!comment.trim() || commentMutation.isPending}
-              style={{ fontSize: 13, padding: "8px 16px" }}
+              style={{ fontSize: 13 }}
             >
               {commentMutation.isPending ? "Posting..." : "Post comment"}
             </button>
           </div>
         ) : (
-          <div style={{ padding: "16px 20px", background: "var(--green-50)", borderRadius: 12, marginBottom: 20, fontSize: 14, color: "var(--green-600)" }}>
+          <div style={{ padding: "14px 18px", background: "var(--green-50)", borderRadius: 10, marginBottom: 20, fontSize: 14, color: "var(--green-600)" }}>
             <Link href="/login" style={{ color: "var(--green-400)", fontWeight: 500, textDecoration: "none" }}>Sign in</Link> to leave a comment.
           </div>
         )}
@@ -277,6 +306,15 @@ export default function RecipeDetailPage() {
                 <span style={{ fontSize: 12, color: "#aaa", marginLeft: "auto" }}>
                   {new Date(c.created_at).toLocaleDateString()}
                 </span>
+                {user?.username === c.username && (
+                  <button
+                    onClick={() => deleteCommentMutation.mutate(c.id)}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "#ccc", fontSize: 16, padding: "0 4px" }}
+                    title="Delete comment"
+                  >
+                    ×
+                  </button>
+                )}
               </div>
               <p style={{ fontSize: 14, color: "#444", lineHeight: 1.6, margin: 0 }}>{c.body}</p>
             </div>
