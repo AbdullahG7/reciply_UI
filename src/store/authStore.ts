@@ -1,0 +1,78 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { clearTokens, setTokens, setApiKey } from "@/lib/api";
+import api from "@/lib/api";
+
+interface User {
+  id: string;
+  username: string;
+  email: string;
+  dietary_preferences: string[];
+  created_at: string;
+}
+
+interface AuthState {
+  user: User | null;
+  apiKey: string | null;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (username: string, email: string, password: string, dietary_preferences: string[]) => Promise<void>;
+  logout: () => Promise<void>;
+  fetchMe: () => Promise<void>;
+  ensureApiKey: () => Promise<string>;
+}
+
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set, get) => ({
+      user: null,
+      apiKey: null,
+      isAuthenticated: false,
+
+      login: async (email, password) => {
+        const { data } = await api.post("/auth/login", { email, password });
+        setTokens(data.access_token, data.refresh_token);
+        set({ isAuthenticated: true });
+        await get().fetchMe();
+        await get().ensureApiKey();
+      },
+
+      register: async (username, email, password, dietary_preferences) => {
+        const { data } = await api.post("/auth/register", {
+          username, email, password, dietary_preferences,
+        });
+        setTokens(data.access_token, data.refresh_token);
+        set({ user: data.user, isAuthenticated: true });
+        await get().ensureApiKey();
+      },
+
+      logout: async () => {
+        try { await api.post("/auth/logout"); } catch {}
+        clearTokens();
+        set({ user: null, apiKey: null, isAuthenticated: false });
+      },
+
+      fetchMe: async () => {
+        try {
+          const { data } = await api.get("/auth/me");
+          set({ user: data, isAuthenticated: true });
+        } catch {
+          set({ user: null, isAuthenticated: false });
+        }
+      },
+
+      ensureApiKey: async () => {
+        const { apiKey } = get();
+        if (apiKey) return apiKey;
+        const { data } = await api.post("/auth/api-keys?name=web-client");
+        setApiKey(data.key);
+        set({ apiKey: data.key });
+        return data.key;
+      },
+    }),
+    {
+      name: "auth-store",
+      partialState: (state: AuthState) => ({ user: state.user, apiKey: state.apiKey, isAuthenticated: state.isAuthenticated }),
+    }
+  )
+);
