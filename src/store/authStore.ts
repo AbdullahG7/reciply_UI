@@ -72,7 +72,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-store",
-      partialState: (state: AuthState) => ({ user: state.user, apiKey: state.apiKey, isAuthenticated: state.isAuthenticated }),
+      partialize: (state: AuthState) => ({ user: state.user, apiKey: state.apiKey, isAuthenticated: state.isAuthenticated }),
     }
   )
 );
