@@ -7,13 +7,8 @@ import { useEffect } from "react";
 export default function Navbar() {
   const { user, isAuthenticated, logout, fetchMe } = useAuthStore();
   const router = useRouter();
-
   useEffect(() => { fetchMe(); }, []);
-
-  const handleLogout = async () => {
-    await logout();
-    router.push("/");
-  };
+  const handleLogout = async () => { await logout(); router.push("/"); };
 
   return (
     <nav style={{ position: "sticky", top: 0, zIndex: 50, background: "#fff", borderBottom: "0.5px solid #e8e8e0" }}>
@@ -25,15 +20,15 @@ export default function Navbar() {
           </svg>
           Reciply
         </Link>
-
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <Link href="/" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>Browse</Link>
           <Link href="/generate" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>AI Generate</Link>
-
+          <Link href="/recognize" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>📷 Recognize</Link>
+          <Link href="/assistant" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>🤖 Assistant</Link>
           {isAuthenticated ? (
             <>
               <Link href="/collections" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>Collections</Link>
-              <Link href="/recipes/new" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>+ New Recipe</Link>
+              <Link href="/recipes/new" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>+ New</Link>
               <Link href="/profile" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>
                 <span style={{ width: 22, height: 22, borderRadius: "50%", background: "var(--green-50)", color: "var(--green-600)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 500, marginRight: 6 }}>
                   {user?.username?.[0]?.toUpperCase()}

@@ -7,16 +7,29 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import RecipeCard from "@/components/RecipeCard";
 
+const DIETARY_OPTIONS = ["Vegan", "Vegetarian", "Gluten-free", "Dairy-free", "Nut-free", "Keto"];
+
 export default function ProfilePage() {
   const { user, isAuthenticated, logout, fetchMe } = useAuthStore();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<"recipes" | "saved" | "collections">("recipes");
+
+  // Password change
   const [changingPassword, setChangingPassword] = useState(false);
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [pwMsg, setPwMsg] = useState("");
   const [pwError, setPwError] = useState("");
+
+  // Edit profile
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [newUsername, setNewUsername] = useState("");
+  const [newDietary, setNewDietary] = useState<string[]>([]);
+  const [profileMsg, setProfileMsg] = useState("");
+  const [profileError, setProfileError] = useState("");
+
+  // Collections
   const [newCollectionName, setNewCollectionName] = useState("");
   const [creatingCollection, setCreatingCollection] = useState(false);
 
@@ -24,6 +37,13 @@ export default function ProfilePage() {
     if (!isAuthenticated) { router.push("/login"); return; }
     fetchMe();
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (user) {
+      setNewUsername(user.username);
+      setNewDietary(user.dietary_preferences);
+    }
+  }, [user]);
 
   const { data: allRecipes } = useQuery({
     queryKey: ["all-recipes-profile"],
@@ -76,6 +96,29 @@ export default function ProfilePage() {
     }
   };
 
+  const handleProfileUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileMsg(""); setProfileError("");
+    try {
+      await api.patch("/auth/me", {
+        username: newUsername,
+        dietary_preferences: newDietary.map((d) => d.toLowerCase()),
+      });
+      await fetchMe();
+      setProfileMsg("Profile updated successfully.");
+      setEditingProfile(false);
+    } catch (err: any) {
+      setProfileError(err?.response?.data?.detail || "Failed to update profile.");
+    }
+  };
+
+  const toggleDietary = (pref: string) => {
+    setNewDietary((prev) => prev.includes(pref.toLowerCase())
+      ? prev.filter((p) => p !== pref.toLowerCase())
+      : [...prev, pref.toLowerCase()]
+    );
+  };
+
   const handleLogout = async () => { await logout(); router.push("/"); };
 
   if (!user) return null;
@@ -85,6 +128,7 @@ export default function ProfilePage() {
   return (
     <div style={{ maxWidth: 800, margin: "0 auto", padding: "32px 16px 64px" }}>
 
+      {/* Profile header */}
       <div className="card" style={{ padding: 28, marginBottom: 24, display: "flex", alignItems: "center", gap: 20 }}>
         <div style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--green-50)", color: "var(--green-600)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 500, flexShrink: 0 }}>
           {initials}
@@ -99,14 +143,50 @@ export default function ProfilePage() {
               ))}
             </div>
           )}
+          {profileMsg && <p style={{ fontSize: 13, color: "var(--green-600)", marginTop: 8 }}>{profileMsg}</p>}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <Link href="/recipes/new" className="btn-primary" style={{ fontSize: 13, padding: "6px 14px", textAlign: "center" }}>+ New recipe</Link>
-          <button onClick={() => setChangingPassword(!changingPassword)} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>Change password</button>
+          <button onClick={() => { setEditingProfile(!editingProfile); setChangingPassword(false); }} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>Edit profile</button>
+          <button onClick={() => { setChangingPassword(!changingPassword); setEditingProfile(false); }} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>Change password</button>
           <button onClick={handleLogout} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px", color: "#A32D2D", borderColor: "#F7C1C1" }}>Sign out</button>
         </div>
       </div>
 
+      {/* Edit profile form */}
+      {editingProfile && (
+        <div className="card" style={{ padding: 24, marginBottom: 24 }}>
+          <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 16 }}>Edit profile</h2>
+          {profileError && <div style={{ padding: "10px 14px", background: "#FCEBEB", border: "0.5px solid #F7C1C1", borderRadius: 8, color: "#A32D2D", fontSize: 13, marginBottom: 16 }}>{profileError}</div>}
+          <form onSubmit={handleProfileUpdate} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#444", marginBottom: 6 }}>Username</label>
+              <input value={newUsername} onChange={(e) => setNewUsername(e.target.value)} style={inputStyle} required minLength={3} maxLength={30} />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#444", marginBottom: 10 }}>Dietary preferences</label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {DIETARY_OPTIONS.map((pref) => (
+                  <button key={pref} type="button" onClick={() => toggleDietary(pref)}
+                    style={{ padding: "5px 12px", borderRadius: 20, fontSize: 12, cursor: "pointer", border: "0.5px solid", transition: "all 0.15s",
+                      borderColor: newDietary.includes(pref.toLowerCase()) ? "var(--green-200)" : "#d0d0c8",
+                      background: newDietary.includes(pref.toLowerCase()) ? "var(--green-50)" : "transparent",
+                      color: newDietary.includes(pref.toLowerCase()) ? "var(--green-600)" : "#666",
+                    }}>
+                    {pref}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button type="submit" className="btn-primary" style={{ fontSize: 13 }}>Save changes</button>
+              <button type="button" onClick={() => setEditingProfile(false)} className="btn-secondary" style={{ fontSize: 13 }}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Change password */}
       {changingPassword && (
         <div className="card" style={{ padding: 24, marginBottom: 24 }}>
           <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 16 }}>Change password</h2>
@@ -129,6 +209,7 @@ export default function ProfilePage() {
         </div>
       )}
 
+      {/* Stats */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 24 }}>
         {[
           { label: "My recipes", value: myRecipes.length },
@@ -143,6 +224,7 @@ export default function ProfilePage() {
         ))}
       </div>
 
+      {/* Tabs */}
       <div style={{ display: "flex", borderBottom: "0.5px solid #e4e4dc", marginBottom: 20 }}>
         {(["recipes", "saved", "collections"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} style={{ padding: "10px 20px", background: "none", border: "none", cursor: "pointer", fontSize: 14, fontWeight: tab === t ? 500 : 400, color: tab === t ? "var(--green-400)" : "#888", borderBottom: tab === t ? "2px solid var(--green-400)" : "2px solid transparent", marginBottom: -1, transition: "all 0.15s" }}>
