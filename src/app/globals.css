@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+/* ── Light mode tokens ─────────────────────────────────────────────── */
 :root {
   --green-50: #EAF3DE;
   --green-100: #C0DD97;
@@ -7,28 +8,70 @@
   --green-400: #639922;
   --green-600: #3B6D11;
   --green-800: #27500A;
-  --green-900: #173404;
-  --amber-50: #FAEEDA;
-  --amber-400: #BA7517;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+
+  --bg-primary: #f9faf7;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f3f4f0;
+  --border: #e4e4dc;
+  --border-light: #eeeeea;
+  --text-primary: #1a1a1a;
+  --text-secondary: #555550;
+  --text-muted: #999990;
+  --card-bg: #ffffff;
+  --input-bg: #ffffff;
+  --nav-bg: #ffffff;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  --tag-bg: #EAF3DE;
+  --tag-color: #3B6D11;
 }
 
-* { box-sizing: border-box; }
+/* ── Dark mode tokens ──────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --green-50: #1e2d14;
+    --green-100: #2d4420;
+    --green-200: #3d5c2c;
+    --green-400: #7ab535;
+    --green-600: #9acc55;
+    --green-800: #b8e070;
+
+    --bg-primary: #1a1b18;
+    --bg-secondary: #222320;
+    --bg-tertiary: #2a2b28;
+    --border: #333430;
+    --border-light: #2e2f2b;
+    --text-primary: #e8e8e2;
+    --text-secondary: #a8a89e;
+    --text-muted: #6a6a62;
+    --card-bg: #222320;
+    --input-bg: #2a2b28;
+    --nav-bg: #1e1f1c;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --tag-bg: #1e2d14;
+    --tag-color: #9acc55;
+  }
+}
+
+/* ── Base ──────────────────────────────────────────────────────────── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
 
 body {
-  background: #f9faf7;
-  color: #1a1a1a;
-  font-family: system-ui, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
 }
 
+/* ── Components ────────────────────────────────────────────────────── */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
   color: #fff;
@@ -36,51 +79,159 @@ body {
   border: none;
   cursor: pointer;
   text-decoration: none;
-  transition: background 0.15s;
+  transition: background 0.15s, opacity 0.15s;
+  white-space: nowrap;
 }
 .btn-primary:hover { background: var(--green-600); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .btn-secondary {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
-  color: #444;
+  color: var(--text-secondary);
   background: transparent;
-  border: 0.5px solid #c0c0b8;
+  border: 0.5px solid var(--border);
   cursor: pointer;
   text-decoration: none;
   transition: background 0.15s;
+  white-space: nowrap;
 }
-.btn-secondary:hover { background: #f0f0ea; }
+.btn-secondary:hover { background: var(--bg-tertiary); }
 
 .card {
-  background: #fff;
-  border-radius: var(--radius-lg);
-  border: 0.5px solid #e4e4dc;
-  overflow: hidden;
+  background: var(--card-bg);
+  border-radius: 12px;
+  border: 0.5px solid var(--border);
+  box-shadow: var(--shadow);
 }
 
 .input {
   width: 100%;
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  border-radius: 8px;
   font-size: 14px;
   outline: none;
-  border: 0.5px solid #c0c0b8;
-  background: #fff;
+  border: 0.5px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text-primary);
   transition: border-color 0.15s;
 }
 .input:focus { border-color: var(--green-400); }
+.input::placeholder { color: var(--text-muted); }
 
 .tag {
   display: inline-block;
-  padding: 2px 8px;
+  padding: 2px 10px;
   border-radius: 20px;
   font-size: 11px;
-  background: var(--green-50);
-  color: var(--green-600);
+  background: var(--tag-bg);
+  color: var(--tag-color);
+}
+
+/* ── Mobile nav ────────────────────────────────────────────────────── */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Hide secondary nav links on small screens */
+@media (max-width: 640px) {
+  .nav-hide-mobile { display: none !important; }
+  .nav-links { gap: 4px; }
+}
+
+/* ── Page containers ───────────────────────────────────────────────── */
+.page-container {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* ── Recipe grid ───────────────────────────────────────────────────── */
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 480px) {
+  .recipe-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+}
+
+@media (min-width: 640px) {
+  .recipe-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+}
+
+@media (min-width: 1024px) {
+  .recipe-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ── Stat grid ─────────────────────────────────────────────────────── */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .stat-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ── Two column layout ─────────────────────────────────────────────── */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 600px) {
+  .two-col { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── Nutrition grid ────────────────────────────────────────────────── */
+.nutrition-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 480px) {
+  .nutrition-grid { grid-template-columns: repeat(5, 1fr); }
+}
+
+/* ── Scrollable filter row ─────────────────────────────────────────── */
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+
+/* ── Hero ──────────────────────────────────────────────────────────── */
+.hero-title {
+  font-size: clamp(24px, 6vw, 40px);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+/* ── Dark mode image dimming ───────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  img { filter: brightness(0.92); }
+}
+
+/* ── Spin animation ────────────────────────────────────────────────── */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
