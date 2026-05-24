@@ -9,13 +9,15 @@ interface User {
   email: string;
   dietary_preferences: string[];
   created_at: string;
+  otp_enabled: boolean;
 }
 
 interface AuthState {
   user: User | null;
   apiKey: string | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<{ requires_2fa: boolean; temp_token?: string }>;
+  verify2fa: (temp_token: string, code: string) => Promise<void>;
   register: (username: string, email: string, password: string, dietary_preferences: string[]) => Promise<void>;
   logout: () => Promise<void>;
   fetchMe: () => Promise<void>;
@@ -31,6 +33,22 @@ export const useAuthStore = create<AuthState>()(
 
       login: async (email, password) => {
         const { data } = await api.post("/auth/login", { email, password });
+
+        // 2FA required — return temp token to caller, don't set auth yet
+        if (data.requires_2fa) {
+          return { requires_2fa: true, temp_token: data.temp_token };
+        }
+
+        // Normal login — set tokens and fetch user
+        setTokens(data.access_token, data.refresh_token);
+        set({ isAuthenticated: true });
+        await get().fetchMe();
+        await get().ensureApiKey();
+        return { requires_2fa: false };
+      },
+
+      verify2fa: async (temp_token, code) => {
+        const { data } = await api.post("/auth/2fa/validate", { temp_token, code });
         setTokens(data.access_token, data.refresh_token);
         set({ isAuthenticated: true });
         await get().fetchMe();
@@ -72,7 +90,11 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-store",
-      partialize: (state: AuthState) => ({ user: state.user, apiKey: state.apiKey, isAuthenticated: state.isAuthenticated }),
+      partialize: (state: AuthState) => ({
+        user: state.user,
+        apiKey: state.apiKey,
+        isAuthenticated: state.isAuthenticated,
+      }),
     }
   )
 );

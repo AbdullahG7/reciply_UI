@@ -5,20 +5,31 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 export default function LoginPage() {
-  const { login } = useAuthStore();
+  const { login, verify2fa } = useAuthStore();
   const router = useRouter();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // 2FA step
+  const [requires2fa, setRequires2fa] = useState(false);
+  const [tempToken, setTempToken] = useState("");
+  const [code, setCode] = useState("");
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      await login(email, password);
-      router.push("/");
+      const result = await login(email, password);
+      if (result.requires_2fa && result.temp_token) {
+        setTempToken(result.temp_token);
+        setRequires2fa(true);
+      } else {
+        router.push("/");
+      }
     } catch (err: any) {
       setError(err?.response?.data?.detail || "Invalid email or password");
     } finally {
@@ -26,8 +37,22 @@ export default function LoginPage() {
     }
   };
 
+  const handle2fa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await verify2fa(tempToken, code);
+      router.push("/");
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || "Invalid code. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div style={{ minHeight: "80vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
+    <div style={{ minHeight: "80vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
       <div style={{ width: "100%", maxWidth: 400 }}>
 
         <div style={{ textAlign: "center", marginBottom: 32 }}>
@@ -38,59 +63,78 @@ export default function LoginPage() {
             </svg>
             Reciply
           </div>
-          <h1 style={{ fontSize: 22, fontWeight: 500, color: "#1a1a1a", marginBottom: 6 }}>Welcome back</h1>
-          <p style={{ fontSize: 14, color: "#888" }}>Sign in to your account</p>
+          <h1 style={{ fontSize: 22, fontWeight: 500, color: "var(--text-primary)", marginBottom: 6 }}>
+            {requires2fa ? "Two-factor authentication" : "Welcome back"}
+          </h1>
+          <p style={{ fontSize: 14, color: "var(--text-muted)" }}>
+            {requires2fa
+              ? "Enter the 6-digit code from your authenticator app"
+              : "Sign in to your account"}
+          </p>
         </div>
 
         <div className="card" style={{ padding: 28 }}>
           {error && (
-            <div style={{ padding: "10px 14px", background: "#FCEBEB", border: "0.5px solid #F7C1C1", borderRadius: 8, color: "#A32D2D", fontSize: 13, marginBottom: 20 }}>
+            <div style={{ padding: "10px 14px", background: "#4a1a1a", border: "0.5px solid #7a2a2a", borderRadius: 8, color: "#ff9999", fontSize: 13, marginBottom: 20 }}>
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#444", marginBottom: 6 }}>Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="input"
-                required
-              />
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#444", marginBottom: 6 }}>Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="input"
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={loading}
-              style={{ width: "100%", justifyContent: "center", marginTop: 4, opacity: loading ? 0.7 : 1 }}
-            >
-              {loading ? "Signing in..." : "Sign in"}
-            </button>
-          </form>
+          {!requires2fa ? (
+            <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <div>
+                <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "var(--text-secondary)", marginBottom: 6 }}>Email</label>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="input" required />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "var(--text-secondary)", marginBottom: 6 }}>Password</label>
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="input" required />
+              </div>
+              <button type="submit" className="btn-primary" disabled={loading} style={{ width: "100%", justifyContent: "center", marginTop: 4, opacity: loading ? 0.7 : 1 }}>
+                {loading ? "Signing in..." : "Sign in"}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handle2fa} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <div style={{ textAlign: "center", padding: "16px 0" }}>
+                <div style={{ fontSize: 40, marginBottom: 12 }}>📱</div>
+                <p style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6 }}>
+                  Open Google Authenticator (or Authy) and enter the 6-digit code for <strong>Reciply</strong>.
+                </p>
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "var(--text-secondary)", marginBottom: 6 }}>
+                  6-digit code
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="000000"
+                  className="input"
+                  style={{ textAlign: "center", fontSize: 24, letterSpacing: 8 }}
+                  autoFocus
+                  required
+                />
+              </div>
+              <button type="submit" className="btn-primary" disabled={loading || code.length !== 6} style={{ width: "100%", justifyContent: "center", opacity: (loading || code.length !== 6) ? 0.7 : 1 }}>
+                {loading ? "Verifying..." : "Verify"}
+              </button>
+              <button type="button" onClick={() => { setRequires2fa(false); setCode(""); setError(""); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>
+                ← Back to login
+              </button>
+            </form>
+          )}
         </div>
 
-        <p style={{ textAlign: "center", fontSize: 13, color: "#888", marginTop: 20 }}>
-          Don't have an account?{" "}
-          <Link href="/register" style={{ color: "var(--green-400)", textDecoration: "none", fontWeight: 500 }}>
-            Sign up
-          </Link>
-        </p>
+        {!requires2fa && (
+          <p style={{ textAlign: "center", fontSize: 13, color: "var(--text-muted)", marginTop: 20 }}>
+            Don't have an account?{" "}
+            <Link href="/register" style={{ color: "var(--green-400)", textDecoration: "none", fontWeight: 500 }}>Sign up</Link>
+          </p>
+        )}
       </div>
     </div>
   );
