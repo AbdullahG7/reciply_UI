@@ -77,7 +77,7 @@ export default function EditRecipePage() {
         ingredients: ingredients.filter((i) => i.name.trim()),
         steps: steps.filter((s) => s.trim()),
       });
-      router.push(`/recipes/${id}`);
+      router.push(`/recipes/${id}?updated=1`);
     } catch (err: any) {
       setError(err?.response?.data?.detail || "Failed to update recipe.");
     } finally {
