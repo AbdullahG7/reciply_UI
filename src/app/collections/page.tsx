@@ -48,8 +48,8 @@ export default function CollectionsPage() {
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 500, color: "#1a1a1a", marginBottom: 4 }}>My Collections</h1>
-          <p style={{ fontSize: 14, color: "#888" }}>Organize your saved recipes into collections.</p>
+          <h1 style={{ fontSize: 24, fontWeight: 500, color: "var(--text-primary)", marginBottom: 4 }}>My Collections</h1>
+          <p style={{ fontSize: 14, color: "var(--text-muted)" }}>Organize your saved recipes into collections.</p>
         </div>
         <button onClick={() => setCreating(!creating)} className="btn-primary" style={{ fontSize: 13 }}>
           + New collection
@@ -58,7 +58,7 @@ export default function CollectionsPage() {
 
       {creating && (
         <div className="card" style={{ padding: 20, marginBottom: 24 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 14 }}>Create collection</h2>
+          <h2 style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", marginBottom: 14 }}>Create collection</h2>
           <form onSubmit={handleCreate} style={{ display: "flex", gap: 10 }}>
             <input
               value={newName}
@@ -83,16 +83,16 @@ export default function CollectionsPage() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
           {[1,2,3].map(i => (
             <div key={i} className="card" style={{ padding: 20, height: 100 }}>
-              <div style={{ height: 16, background: "#f0f0ea", borderRadius: 6, width: "60%", marginBottom: 10 }} />
-              <div style={{ height: 12, background: "#f0f0ea", borderRadius: 6, width: "40%" }} />
+              <div style={{ height: 16, background: "var(--bg-tertiary)", borderRadius: 6, width: "60%", marginBottom: 10 }} />
+              <div style={{ height: 12, background: "var(--bg-tertiary)", borderRadius: 6, width: "40%" }} />
             </div>
           ))}
         </div>
       ) : collections?.length === 0 ? (
         <div style={{ textAlign: "center", padding: "64px 16px" }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>📁</div>
-          <p style={{ color: "#888", fontSize: 15, marginBottom: 8 }}>No collections yet.</p>
-          <p style={{ color: "#aaa", fontSize: 13, marginBottom: 24 }}>Create a collection to organize your saved recipes.</p>
+          <p style={{ color: "var(--text-muted)", fontSize: 15, marginBottom: 8 }}>No collections yet.</p>
+          <p style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 24 }}>Create a collection to organize your saved recipes.</p>
           <button onClick={() => setCreating(true)} className="btn-primary">Create your first collection</button>
         </div>
       ) : (
@@ -101,8 +101,8 @@ export default function CollectionsPage() {
             <Link key={c.id} href={`/collections/${c.id}`} style={{ textDecoration: "none" }}>
               <div className="card" style={{ padding: 20, cursor: "pointer", transition: "box-shadow 0.2s" }}>
                 <div style={{ fontSize: 28, marginBottom: 12 }}>📁</div>
-                <h3 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 6 }}>{c.name}</h3>
-                <p style={{ fontSize: 13, color: "#888" }}>
+                <h3 style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", marginBottom: 6 }}>{c.name}</h3>
+                <p style={{ fontSize: 13, color: "var(--text-muted)" }}>
                   {c.recipe_count} {c.recipe_count === 1 ? "recipe" : "recipes"}
                 </p>
               </div>

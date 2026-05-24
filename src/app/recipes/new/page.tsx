@@ -62,14 +62,14 @@ export default function NewRecipePage() {
     }
   };
 
-  const inputStyle = { width: "100%", padding: "9px 14px", borderRadius: 8, border: "0.5px solid #c0c0b8", fontSize: 14, outline: "none", background: "#fff" };
-  const labelStyle = { display: "block" as const, fontSize: 13, fontWeight: 500 as const, color: "#444", marginBottom: 6 };
+  const inputStyle = { width: "100%", padding: "9px 14px", borderRadius: 8, border: "0.5px solid var(--border)", fontSize: 14, outline: "none", background: "var(--card-bg)" };
+  const labelStyle = { display: "block" as const, fontSize: 13, fontWeight: 500 as const, color: "var(--text-secondary)", marginBottom: 6 };
 
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", padding: "32px 16px 64px" }}>
       <div style={{ marginBottom: 28 }}>
         <button onClick={() => router.back()} className="btn-secondary" style={{ padding: "6px 12px", fontSize: 13, marginBottom: 16 }}>← Back</button>
-        <h1 style={{ fontSize: 24, fontWeight: 500, color: "#1a1a1a" }}>Create new recipe</h1>
+        <h1 style={{ fontSize: 24, fontWeight: 500, color: "var(--text-primary)" }}>Create new recipe</h1>
       </div>
 
       {error && (
@@ -82,7 +82,7 @@ export default function NewRecipePage() {
 
         {/* Basic info */}
         <div className="card" style={{ padding: 24 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 18 }}>Basic info</h2>
+          <h2 style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", marginBottom: 18 }}>Basic info</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div>
               <label style={labelStyle}>Title *</label>
@@ -115,7 +115,7 @@ export default function NewRecipePage() {
 
         {/* Ingredients */}
         <div className="card" style={{ padding: 24 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 18 }}>Ingredients</h2>
+          <h2 style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", marginBottom: 18 }}>Ingredients</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {ingredients.map((ing, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr auto", gap: 8, alignItems: "center" }}>
@@ -133,7 +133,7 @@ export default function NewRecipePage() {
 
         {/* Steps */}
         <div className="card" style={{ padding: 24 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 18 }}>Instructions</h2>
+          <h2 style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", marginBottom: 18 }}>Instructions</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {steps.map((step, i) => (
               <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>

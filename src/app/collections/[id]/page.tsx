@@ -55,10 +55,10 @@ export default function CollectionDetailPage() {
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 500, color: "#1a1a1a", marginBottom: 4 }}>
+          <h1 style={{ fontSize: 24, fontWeight: 500, color: "var(--text-primary)", marginBottom: 4 }}>
             📁 {collection?.name ?? "Collection"}
           </h1>
-          <p style={{ fontSize: 14, color: "#888" }}>
+          <p style={{ fontSize: 14, color: "var(--text-muted)" }}>
             {saved?.total ?? 0} {saved?.total === 1 ? "recipe" : "recipes"}
           </p>
         </div>
@@ -72,7 +72,7 @@ export default function CollectionDetailPage() {
 
       {saved?.results?.length === 0 ? (
         <div style={{ textAlign: "center", padding: "64px 16px" }}>
-          <p style={{ color: "#888", fontSize: 15, marginBottom: 16 }}>No recipes in this collection yet.</p>
+          <p style={{ color: "var(--text-muted)", fontSize: 15, marginBottom: 16 }}>No recipes in this collection yet.</p>
           <Link href="/" className="btn-primary" style={{ display: "inline-flex" }}>Browse recipes</Link>
         </div>
       ) : (

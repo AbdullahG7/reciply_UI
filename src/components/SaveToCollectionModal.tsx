@@ -47,23 +47,23 @@ export default function SaveToCollectionModal({ recipeId, onClose }: Props) {
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }} onClick={onClose}>
       <div className="card" style={{ width: "100%", maxWidth: 400, padding: 24 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 500, color: "#1a1a1a" }}>Save to collection</h2>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: "#aaa", fontSize: 20 }}>×</button>
+          <h2 style={{ fontSize: 16, fontWeight: 500, color: "var(--text-primary)" }}>Save to collection</h2>
+          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", fontSize: 20 }}>×</button>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
           <button onClick={() => saveMutation.mutate(null)} disabled={saveMutation.isPending}
-            style={{ padding: "12px 16px", borderRadius: 10, border: "0.5px solid #e4e4dc", background: "#f9faf7", cursor: "pointer", textAlign: "left", fontSize: 14, color: "#444", display: "flex", alignItems: "center", gap: 10 }}>
+            style={{ padding: "12px 16px", borderRadius: 10, border: "0.5px solid var(--border)", background: "var(--bg-primary)", cursor: "pointer", textAlign: "left", fontSize: 14, color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ fontSize: 20 }}>🔖</span>
             <span>Save without collection</span>
           </button>
           {collections?.map((c: any) => (
             <button key={c.id} onClick={() => saveMutation.mutate(c.id)} disabled={saveMutation.isPending}
-              style={{ padding: "12px 16px", borderRadius: 10, border: "0.5px solid #e4e4dc", background: "#f9faf7", cursor: "pointer", textAlign: "left", fontSize: 14, color: "#444", display: "flex", alignItems: "center", gap: 10 }}>
+              style={{ padding: "12px 16px", borderRadius: 10, border: "0.5px solid var(--border)", background: "var(--bg-primary)", cursor: "pointer", textAlign: "left", fontSize: 14, color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 10 }}>
               <span style={{ fontSize: 20 }}>📁</span>
               <div>
                 <div style={{ fontWeight: 500 }}>{c.name}</div>
-                <div style={{ fontSize: 12, color: "#888" }}>{c.recipe_count} recipes</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{c.recipe_count} recipes</div>
               </div>
             </button>
           ))}

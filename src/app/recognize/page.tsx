@@ -55,8 +55,8 @@ export default function RecognizePage() {
         <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 56, height: 56, borderRadius: "50%", background: "var(--green-50)", marginBottom: 16 }}>
           <span style={{ fontSize: 24 }}>📷</span>
         </div>
-        <h1 style={{ fontSize: 26, fontWeight: 500, color: "#1a1a1a", marginBottom: 8 }}>Dish Recognition</h1>
-        <p style={{ fontSize: 14, color: "#888", maxWidth: 400, margin: "0 auto" }}>
+        <h1 style={{ fontSize: 26, fontWeight: 500, color: "var(--text-primary)", marginBottom: 8 }}>Dish Recognition</h1>
+        <p style={{ fontSize: 14, color: "var(--text-muted)", maxWidth: 400, margin: "0 auto" }}>
           Upload a photo of any dish and our AI will identify it and find matching recipes.
         </p>
       </div>
@@ -66,7 +66,7 @@ export default function RecognizePage() {
         onDrop={handleDrop}
         onDragOver={(e) => e.preventDefault()}
         onClick={() => inputRef.current?.click()}
-        style={{ border: "2px dashed #c0c0b8", borderRadius: 16, padding: 32, textAlign: "center", cursor: "pointer", marginBottom: 20, background: preview ? "transparent" : "#fafaf8", transition: "border-color 0.15s" }}
+        style={{ border: "2px dashed var(--border)", borderRadius: 16, padding: 32, textAlign: "center", cursor: "pointer", marginBottom: 20, background: "var(--bg-tertiary)", transition: "border-color 0.15s" }}
       >
         <input ref={inputRef} type="file" accept="image/jpeg,image/png" style={{ display: "none" }} onChange={(e) => { if (e.target.files?.[0]) handleFile(e.target.files[0]); }} />
         {preview ? (
@@ -74,8 +74,8 @@ export default function RecognizePage() {
         ) : (
           <div>
             <div style={{ fontSize: 40, marginBottom: 12 }}>🖼️</div>
-            <p style={{ fontSize: 15, color: "#666", marginBottom: 4 }}>Drop a food photo here or click to upload</p>
-            <p style={{ fontSize: 13, color: "#aaa" }}>JPEG or PNG, max 10MB</p>
+            <p style={{ fontSize: 15, color: "var(--text-secondary)", marginBottom: 4 }}>Drop a food photo here or click to upload</p>
+            <p style={{ fontSize: 13, color: "var(--text-muted)" }}>JPEG or PNG, max 10MB</p>
           </div>
         )}
       </div>
@@ -97,7 +97,7 @@ export default function RecognizePage() {
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
 
       {error && (
-        <div style={{ padding: "12px 16px", background: "#FCEBEB", border: "0.5px solid #F7C1C1", borderRadius: 10, color: "#A32D2D", fontSize: 13, marginBottom: 24 }}>
+        <div style={{ padding: "12px 16px", background: "#4a1a1a", border: "0.5px solid #F7C1C1", borderRadius: 10, color: "#A32D2D", fontSize: 13, marginBottom: 24 }}>
           {error}
         </div>
       )}
@@ -109,19 +109,19 @@ export default function RecognizePage() {
             <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 20 }}>
               <div style={{ width: 56, height: 56, borderRadius: "50%", background: "var(--green-50)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>🍽️</div>
               <div>
-                <h2 style={{ fontSize: 20, fontWeight: 500, color: "#1a1a1a", marginBottom: 4, textTransform: "capitalize" }}>{result.identified_dish}</h2>
+                <h2 style={{ fontSize: 20, fontWeight: 500, color: "var(--text-primary)", marginBottom: 4, textTransform: "capitalize" }}>{result.identified_dish}</h2>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <div style={{ height: 6, borderRadius: 3, background: "#e4e4dc", width: 120, overflow: "hidden" }}>
+                  <div style={{ height: 6, borderRadius: 3, background: "var(--border)", width: 120, overflow: "hidden" }}>
                     <div style={{ height: "100%", background: "var(--green-400)", width: `${Math.round(result.confidence * 100)}%` }} />
                   </div>
-                  <span style={{ fontSize: 13, color: "#888" }}>{Math.round(result.confidence * 100)}% confident</span>
+                  <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{Math.round(result.confidence * 100)}% confident</span>
                 </div>
               </div>
             </div>
 
             {result.top_3?.length > 1 && (
               <div>
-                <p style={{ fontSize: 13, color: "#888", marginBottom: 10 }}>Other possibilities:</p>
+                <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 10 }}>Other possibilities:</p>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {result.top_3.slice(1).map((r: any) => (
                     <span key={r.label} className="tag" style={{ textTransform: "capitalize" }}>
@@ -136,7 +136,7 @@ export default function RecognizePage() {
           {/* Matching recipes */}
           {result.matching_recipes?.length > 0 && (
             <div className="card" style={{ padding: 24 }}>
-              <h3 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 16 }}>Matching recipes in our collection</h3>
+              <h3 style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", marginBottom: 16 }}>Matching recipes in our collection</h3>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {result.matching_recipes.map((r: any) => (
                   <Link key={r.recipe_id} href={`/recipes/${r.recipe_id}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: "var(--green-50)", borderRadius: 10, textDecoration: "none" }}>
@@ -152,7 +152,7 @@ export default function RecognizePage() {
           {/* No matches — suggest generate */}
           {result.matching_recipes?.length === 0 && (
             <div className="card" style={{ padding: 24, textAlign: "center" }}>
-              <p style={{ fontSize: 14, color: "#888", marginBottom: 16 }}>No matching recipes found. Want to generate one?</p>
+              <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 16 }}>No matching recipes found. Want to generate one?</p>
               <Link href="/generate" className="btn-primary" style={{ display: "inline-flex" }}>Generate a recipe</Link>
             </div>
           )}

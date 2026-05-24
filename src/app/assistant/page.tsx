@@ -61,8 +61,8 @@ export default function AssistantPage() {
         <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 56, height: 56, borderRadius: "50%", background: "var(--green-50)", marginBottom: 16 }}>
           <span style={{ fontSize: 24 }}>🤖</span>
         </div>
-        <h1 style={{ fontSize: 26, fontWeight: 500, color: "#1a1a1a", marginBottom: 8 }}>Smart Cooking Assistant</h1>
-        <p style={{ fontSize: 14, color: "#888", maxWidth: 480, margin: "0 auto" }}>
+        <h1 style={{ fontSize: 26, fontWeight: 500, color: "var(--text-primary)", marginBottom: 8 }}>Smart Cooking Assistant</h1>
+        <p style={{ fontSize: 14, color: "var(--text-muted)", maxWidth: 480, margin: "0 auto" }}>
           Upload a food photo, enter your ingredients, or both — get a full recipe, nutrition info, and ingredient substitutions in one shot.
         </p>
       </div>
@@ -70,12 +70,12 @@ export default function AssistantPage() {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 24 }}>
         {/* Image upload */}
         <div className="card" style={{ padding: 20 }}>
-          <h2 style={{ fontSize: 14, fontWeight: 500, color: "#1a1a1a", marginBottom: 14 }}>📷 Food photo <span style={{ color: "#aaa", fontWeight: 400 }}>(optional)</span></h2>
+          <h2 style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)", marginBottom: 14 }}>📷 Food photo <span style={{ color: "var(--text-muted)", fontWeight: 400 }}>(optional)</span></h2>
           <div
             onClick={() => inputRef.current?.click()}
             onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
             onDragOver={(e) => e.preventDefault()}
-            style={{ border: "2px dashed #c0c0b8", borderRadius: 12, padding: preview ? 0 : 24, textAlign: "center", cursor: "pointer", overflow: "hidden", minHeight: 120 }}
+            style={{ border: "2px dashed var(--border)", borderRadius: 12, padding: preview ? 0 : 24, textAlign: "center", cursor: "pointer", overflow: "hidden", minHeight: 120 }}
           >
             <input ref={inputRef} type="file" accept="image/jpeg,image/png" style={{ display: "none" }} onChange={(e) => { if (e.target.files?.[0]) handleFile(e.target.files[0]); }} />
             {preview ? (
@@ -83,25 +83,25 @@ export default function AssistantPage() {
             ) : (
               <div>
                 <div style={{ fontSize: 28, marginBottom: 8 }}>🖼️</div>
-                <p style={{ fontSize: 13, color: "#888" }}>Drop or click to upload</p>
+                <p style={{ fontSize: 13, color: "var(--text-muted)" }}>Drop or click to upload</p>
               </div>
             )}
           </div>
           {preview && (
-            <button onClick={() => { setPreview(null); setFile(null); }} style={{ marginTop: 8, background: "none", border: "none", fontSize: 12, color: "#aaa", cursor: "pointer" }}>Remove photo</button>
+            <button onClick={() => { setPreview(null); setFile(null); }} style={{ marginTop: 8, background: "none", border: "none", fontSize: 12, color: "var(--text-muted)", cursor: "pointer" }}>Remove photo</button>
           )}
         </div>
 
         {/* Ingredients */}
         <div className="card" style={{ padding: 20 }}>
-          <h2 style={{ fontSize: 14, fontWeight: 500, color: "#1a1a1a", marginBottom: 14 }}>🥕 Ingredients <span style={{ color: "#aaa", fontWeight: 400 }}>(optional)</span></h2>
+          <h2 style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)", marginBottom: 14 }}>🥕 Ingredients <span style={{ color: "var(--text-muted)", fontWeight: 400 }}>(optional)</span></h2>
           <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addIngredient()}
               placeholder="e.g. eggs, butter..."
-              style={{ flex: 1, padding: "8px 12px", borderRadius: 8, border: "0.5px solid #c0c0b8", fontSize: 13, outline: "none" }}
+              style={{ flex: 1, padding: "8px 12px", borderRadius: 8, border: "0.5px solid var(--border)", fontSize: 13, outline: "none" }}
             />
             <button onClick={addIngredient} className="btn-primary" style={{ fontSize: 13, padding: "8px 12px" }}>Add</button>
           </div>
@@ -115,7 +115,7 @@ export default function AssistantPage() {
               ))}
             </div>
           ) : (
-            <p style={{ fontSize: 12, color: "#bbb" }}>Add ingredients to get a recipe suggestion</p>
+            <p style={{ fontSize: 12, color: "var(--text-muted)" }}>Add ingredients to get a recipe suggestion</p>
           )}
         </div>
       </div>
@@ -141,15 +141,15 @@ export default function AssistantPage() {
           {/* Dish recognition result */}
           {result.dish_recognition && !result.dish_recognition.error && (
             <div className="card" style={{ padding: 20 }}>
-              <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 14 }}>📷 Dish Identified</h2>
+              <h2 style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", marginBottom: 14 }}>📷 Dish Identified</h2>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <div style={{ flex: 1 }}>
-                  <p style={{ fontSize: 16, fontWeight: 500, color: "#1a1a1a", textTransform: "capitalize", marginBottom: 6 }}>{result.dish_recognition.identified_dish}</p>
+                  <p style={{ fontSize: 16, fontWeight: 500, color: "var(--text-primary)", textTransform: "capitalize", marginBottom: 6 }}>{result.dish_recognition.identified_dish}</p>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={{ height: 6, borderRadius: 3, background: "#e4e4dc", width: 100, overflow: "hidden" }}>
+                    <div style={{ height: 6, borderRadius: 3, background: "var(--border)", width: 100, overflow: "hidden" }}>
                       <div style={{ height: "100%", background: "var(--green-400)", width: `${Math.round(result.dish_recognition.confidence * 100)}%` }} />
                     </div>
-                    <span style={{ fontSize: 12, color: "#888" }}>{Math.round(result.dish_recognition.confidence * 100)}% confident</span>
+                    <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{Math.round(result.dish_recognition.confidence * 100)}% confident</span>
                   </div>
                 </div>
                 {result.dish_recognition.matching_recipes?.length > 0 && (
@@ -164,19 +164,19 @@ export default function AssistantPage() {
           {/* Generated recipe */}
           {result.generated_recipe && !result.generated_recipe.error && (
             <div className="card" style={{ padding: 20 }}>
-              <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 4 }}>🍳 Generated Recipe</h2>
+              <h2 style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", marginBottom: 4 }}>🍳 Generated Recipe</h2>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
                 <div>
-                  <h3 style={{ fontSize: 18, fontWeight: 500, color: "#1a1a1a", marginBottom: 4 }}>{result.generated_recipe.title}</h3>
-                  {result.generated_recipe.description && <p style={{ fontSize: 13, color: "#666" }}>{result.generated_recipe.description}</p>}
+                  <h3 style={{ fontSize: 18, fontWeight: 500, color: "var(--text-primary)", marginBottom: 4 }}>{result.generated_recipe.title}</h3>
+                  {result.generated_recipe.description && <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>{result.generated_recipe.description}</p>}
                 </div>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
                 <div>
-                  <p style={{ fontSize: 13, fontWeight: 500, color: "#444", marginBottom: 10 }}>Ingredients</p>
+                  <p style={{ fontSize: 13, fontWeight: 500, color: "var(--text-secondary)", marginBottom: 10 }}>Ingredients</p>
                   <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                     {result.generated_recipe.ingredients?.map((ing: any, i: number) => (
-                      <li key={i} style={{ fontSize: 13, color: "#444", display: "flex", gap: 8 }}>
+                      <li key={i} style={{ fontSize: 13, color: "var(--text-secondary)", display: "flex", gap: 8 }}>
                         <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--green-400)", flexShrink: 0, marginTop: 5 }} />
                         <span><strong>{ing.quantity} {ing.unit}</strong> {ing.name}</span>
                       </li>
@@ -184,10 +184,10 @@ export default function AssistantPage() {
                   </ul>
                 </div>
                 <div>
-                  <p style={{ fontSize: 13, fontWeight: 500, color: "#444", marginBottom: 10 }}>Instructions</p>
+                  <p style={{ fontSize: 13, fontWeight: 500, color: "var(--text-secondary)", marginBottom: 10 }}>Instructions</p>
                   <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
                     {result.generated_recipe.steps?.map((step: string, i: number) => (
-                      <li key={i} style={{ fontSize: 13, color: "#444", display: "flex", gap: 8 }}>
+                      <li key={i} style={{ fontSize: 13, color: "var(--text-secondary)", display: "flex", gap: 8 }}>
                         <span style={{ width: 20, height: 20, borderRadius: "50%", background: "var(--green-50)", color: "var(--green-600)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 500, flexShrink: 0 }}>{i + 1}</span>
                         <span style={{ paddingTop: 2 }}>{step}</span>
                       </li>
@@ -201,7 +201,7 @@ export default function AssistantPage() {
           {/* Nutrition */}
           {result.nutrition_per_serving && !result.nutrition_per_serving.error && (
             <div className="card" style={{ padding: 20 }}>
-              <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 16 }}>🥗 Nutrition Per Serving</h2>
+              <h2 style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", marginBottom: 16 }}>🥗 Nutrition Per Serving</h2>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 12 }}>
                 {[
                   { label: "Calories", value: `${result.nutrition_per_serving.calories}`, unit: "kcal" },
@@ -212,7 +212,7 @@ export default function AssistantPage() {
                 ].map(({ label, value, unit }) => (
                   <div key={label} style={{ textAlign: "center", padding: "12px 8px", background: "var(--green-50)", borderRadius: 10 }}>
                     <div style={{ fontSize: 18, fontWeight: 500, color: "var(--green-600)" }}>{value}<span style={{ fontSize: 11 }}>{unit}</span></div>
-                    <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>{label}</div>
+                    <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>{label}</div>
                   </div>
                 ))}
               </div>
@@ -222,13 +222,13 @@ export default function AssistantPage() {
           {/* Substitutions */}
           {result.suggested_substitutions && !result.suggested_substitutions.error && result.suggested_substitutions.length > 0 && (
             <div className="card" style={{ padding: 20 }}>
-              <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 16 }}>🔄 Ingredient Substitutions</h2>
+              <h2 style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", marginBottom: 16 }}>🔄 Ingredient Substitutions</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {result.suggested_substitutions.map((sub: any, i: number) => (
                   <div key={i} style={{ padding: "12px 14px", background: "var(--green-50)", borderRadius: 10 }}>
-                    <div style={{ fontSize: 13, color: "#888", marginBottom: 4 }}>Instead of <strong>{sub.original}</strong></div>
-                    <div style={{ fontSize: 14, fontWeight: 500, color: "#1a1a1a", marginBottom: 4 }}>→ {sub.substitute}</div>
-                    <p style={{ fontSize: 13, color: "#666", margin: 0 }}>{sub.reason}</p>
+                    <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 4 }}>Instead of <strong>{sub.original}</strong></div>
+                    <div style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)", marginBottom: 4 }}>→ {sub.substitute}</div>
+                    <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: 0 }}>{sub.reason}</p>
                   </div>
                 ))}
               </div>
@@ -237,7 +237,7 @@ export default function AssistantPage() {
 
           {/* Processing times */}
           {result.processing_time_ms && (
-            <p style={{ fontSize: 12, color: "#bbb", textAlign: "center" }}>
+            <p style={{ fontSize: 12, color: "var(--text-muted)", textAlign: "center" }}>
               Processed in {(result.processing_time_ms.total / 1000).toFixed(1)}s
             </p>
           )}
