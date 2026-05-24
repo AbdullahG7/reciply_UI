@@ -5,6 +5,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
+import SaveToCollectionModal from "@/components/SaveToCollectionModal";
 
 const FOOD_PHOTOS: Record<string, string> = {
   pizza: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800&h=500&fit=crop",
@@ -90,7 +91,7 @@ export default function RecipeDetailPage() {
   const [comment, setComment] = useState("");
   const [nutrition, setNutrition] = useState<any>(null);
   const [loadingNutrition, setLoadingNutrition] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [showSaveModal, setShowSaveModal] = useState(false);
   const [selectedIngredient, setSelectedIngredient] = useState<string | null>(null);
   const [substitutions, setSubstitutions] = useState<any>(null);
   const [loadingSubstitutions, setLoadingSubstitutions] = useState(false);
@@ -98,28 +99,17 @@ export default function RecipeDetailPage() {
 
   const { data: recipe, isLoading } = useQuery({
     queryKey: ["recipe", id],
-    queryFn: async () => {
-      const { data } = await api.get(`/recipes/${id}`);
-      return data;
-    },
+    queryFn: async () => { const { data } = await api.get(`/recipes/${id}`); return data; },
   });
 
   const { data: comments } = useQuery({
     queryKey: ["comments", id],
-    queryFn: async () => {
-      const { data } = await api.get(`/recipes/${id}/comments`);
-      return data;
-    },
+    queryFn: async () => { const { data } = await api.get(`/recipes/${id}/comments`); return data; },
   });
 
   const rateMutation = useMutation({
     mutationFn: async (score: number) => api.post(`/recipes/${id}/ratings`, { score }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["recipe", id] }),
-  });
-
-  const saveMutation = useMutation({
-    mutationFn: async () => api.post(`/recipes/${id}/save`, { collection_id: null }),
-    onSuccess: () => setSaved(true),
   });
 
   const deleteMutation = useMutation({
@@ -159,10 +149,7 @@ export default function RecipeDetailPage() {
     setLoadingSubstitutions(true);
     try {
       const key = apiKey || await ensureApiKey();
-      const { data } = await api.post("/ai/substitute",
-        { ingredient, restriction: restriction || null },
-        { headers: { "X-API-Key": key } }
-      );
+      const { data } = await api.post("/ai/substitute", { ingredient, restriction: restriction || null }, { headers: { "X-API-Key": key } });
       setSubstitutions(data);
     } catch {}
     setLoadingSubstitutions(false);
@@ -171,7 +158,6 @@ export default function RecipeDetailPage() {
   if (isLoading) return (
     <div style={{ maxWidth: 800, margin: "0 auto", padding: "40px 16px" }}>
       <div style={{ height: 380, background: "#f0f0ea", borderRadius: 16, marginBottom: 24 }} />
-      <div style={{ height: 28, background: "#f0f0ea", borderRadius: 8, width: "60%", marginBottom: 12 }} />
     </div>
   );
 
@@ -187,29 +173,25 @@ export default function RecipeDetailPage() {
 
   return (
     <div style={{ maxWidth: 800, margin: "0 auto", padding: "24px 16px 64px" }}>
+      {showSaveModal && <SaveToCollectionModal recipeId={id} onClose={() => setShowSaveModal(false)} />}
 
-      {/* Top bar */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
         <button onClick={() => router.back()} className="btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>← Back</button>
         {isOwner && (
           <div style={{ display: "flex", gap: 8 }}>
             <Link href={`/recipes/${id}/edit`} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>Edit recipe</Link>
-            <button
-              onClick={() => { if (confirm("Delete this recipe?")) deleteMutation.mutate(); }}
-              style={{ padding: "6px 14px", fontSize: 13, background: "none", border: "0.5px solid #F7C1C1", borderRadius: 8, color: "#A32D2D", cursor: "pointer" }}
-            >
+            <button onClick={() => { if (confirm("Delete this recipe?")) deleteMutation.mutate(); }}
+              style={{ padding: "6px 14px", fontSize: 13, background: "none", border: "0.5px solid #F7C1C1", borderRadius: 8, color: "#A32D2D", cursor: "pointer" }}>
               Delete
             </button>
           </div>
         )}
       </div>
 
-      {/* Hero image */}
       <div style={{ borderRadius: 16, overflow: "hidden", marginBottom: 28, height: 380 }}>
         <img src={getImageUrl(recipe.title, id)} alt={recipe.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </div>
 
-      {/* Header */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginBottom: 16 }}>
         <div>
           {recipe.cuisine_type && <span className="tag" style={{ marginBottom: 8, display: "inline-block" }}>{recipe.cuisine_type}</span>}
@@ -217,13 +199,10 @@ export default function RecipeDetailPage() {
           {recipe.description && <p style={{ fontSize: 15, color: "#666", lineHeight: 1.6 }}>{recipe.description}</p>}
         </div>
         {isAuthenticated && !isOwner && (
-          <button onClick={() => saveMutation.mutate()} disabled={saved} className="btn-secondary" style={{ whiteSpace: "nowrap", flexShrink: 0, color: saved ? "var(--green-600)" : undefined }}>
-            {saved ? "✓ Saved" : "♡ Save"}
-          </button>
+          <button onClick={() => setShowSaveModal(true)} className="btn-secondary" style={{ whiteSpace: "nowrap", flexShrink: 0 }}>♡ Save</button>
         )}
       </div>
 
-      {/* Meta */}
       <div style={{ display: "flex", gap: 20, fontSize: 14, color: "#666", marginBottom: 28, flexWrap: "wrap" }}>
         {totalTime > 0 && <span>⏱ {totalTime} min total</span>}
         {recipe.prep_time_minutes > 0 && <span>🔪 {recipe.prep_time_minutes} min prep</span>}
@@ -233,7 +212,6 @@ export default function RecipeDetailPage() {
         {recipe.comment_count > 0 && <span>💬 {recipe.comment_count} comments</span>}
       </div>
 
-      {/* Ingredients + Nutrition */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 24 }}>
         <div className="card" style={{ padding: 20 }}>
           <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 16, color: "#1a1a1a" }}>Ingredients</h2>
@@ -243,13 +221,7 @@ export default function RecipeDetailPage() {
                 <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--green-400)", flexShrink: 0 }} />
                 <span style={{ fontWeight: 500 }}>{ing.quantity} {ing.unit}</span>
                 <span style={{ flex: 1 }}>{ing.name}</span>
-                <button
-                  onClick={() => handleSubstitute(ing.name)}
-                  title="Find substitutes"
-                  style={{ background: "none", border: "0.5px solid #c0c0b8", borderRadius: 6, padding: "2px 8px", fontSize: 11, color: "#888", cursor: "pointer", whiteSpace: "nowrap" }}
-                >
-                  swap?
-                </button>
+                <button onClick={() => handleSubstitute(ing.name)} style={{ background: "none", border: "0.5px solid #c0c0b8", borderRadius: 6, padding: "2px 8px", fontSize: 11, color: "#888", cursor: "pointer", whiteSpace: "nowrap" }}>swap?</button>
               </li>
             ))}
           </ul>
@@ -259,13 +231,7 @@ export default function RecipeDetailPage() {
           <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 16, color: "#1a1a1a" }}>Nutrition</h2>
           {nutrition ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {[
-                { label: "Calories", value: `${nutrition.calories} kcal` },
-                { label: "Protein", value: `${nutrition.protein_g}g` },
-                { label: "Carbs", value: `${nutrition.carbohydrates_g}g` },
-                { label: "Fat", value: `${nutrition.fat_g}g` },
-                { label: "Fiber", value: `${nutrition.fiber_g}g` },
-              ].map(({ label, value }) => (
+              {[{ label: "Calories", value: `${nutrition.calories} kcal` }, { label: "Protein", value: `${nutrition.protein_g}g` }, { label: "Carbs", value: `${nutrition.carbohydrates_g}g` }, { label: "Fat", value: `${nutrition.fat_g}g` }, { label: "Fiber", value: `${nutrition.fiber_g}g` }].map(({ label, value }) => (
                 <div key={label} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                   <span style={{ color: "#888" }}>{label}</span>
                   <span style={{ fontWeight: 500 }}>{value}</span>
@@ -284,45 +250,26 @@ export default function RecipeDetailPage() {
         </div>
       </div>
 
-      {/* Substitutions panel */}
       {selectedIngredient && (
         <div className="card" style={{ padding: 20, marginBottom: 24, borderLeft: "3px solid var(--green-400)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-            <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a" }}>
-              Substitutes for <span style={{ color: "var(--green-600)" }}>{selectedIngredient}</span>
-            </h2>
+            <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a" }}>Substitutes for <span style={{ color: "var(--green-600)" }}>{selectedIngredient}</span></h2>
             <button onClick={() => { setSelectedIngredient(null); setSubstitutions(null); }} style={{ background: "none", border: "none", cursor: "pointer", color: "#aaa", fontSize: 18 }}>×</button>
           </div>
-
           <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-            <input
-              value={restriction}
-              onChange={(e) => setRestriction(e.target.value)}
-              placeholder="Dietary restriction (optional, e.g. vegan)"
-              style={{ flex: 1, padding: "7px 12px", borderRadius: 8, border: "0.5px solid #c0c0b8", fontSize: 13, outline: "none" }}
-            />
-            <button onClick={() => handleSubstitute(selectedIngredient)} className="btn-primary" style={{ fontSize: 13 }}>
-              {loadingSubstitutions ? "Finding..." : "Find"}
-            </button>
+            <input value={restriction} onChange={(e) => setRestriction(e.target.value)} placeholder="Dietary restriction (optional)" style={{ flex: 1, padding: "7px 12px", borderRadius: 8, border: "0.5px solid #c0c0b8", fontSize: 13, outline: "none" }} />
+            <button onClick={() => handleSubstitute(selectedIngredient)} className="btn-primary" style={{ fontSize: 13 }}>{loadingSubstitutions ? "Finding..." : "Find"}</button>
           </div>
-
-          {loadingSubstitutions && (
-            <p style={{ fontSize: 13, color: "#888" }}>Finding substitutes...</p>
-          )}
-
+          {loadingSubstitutions && <p style={{ fontSize: 13, color: "#888" }}>Finding substitutes...</p>}
           {substitutions?.substitutions && (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {substitutions.substitutions.map((sub: any, i: number) => (
-                <div key={i} style={{ padding: "12px 14px", background: "var(--green-50)", borderRadius: 10, display: "flex", gap: 12 }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                      <span style={{ fontWeight: 500, fontSize: 14, color: "#1a1a1a" }}>{sub.substitute}</span>
-                      <span style={{ fontSize: 11, padding: "1px 7px", borderRadius: 10, background: "#fff", color: "var(--green-600)", border: "0.5px solid var(--green-100)" }}>
-                        {Math.round(sub.similarity_score * 100)}% match
-                      </span>
-                    </div>
-                    <p style={{ fontSize: 13, color: "#666", margin: 0, lineHeight: 1.5 }}>{sub.effect}</p>
+                <div key={i} style={{ padding: "12px 14px", background: "var(--green-50)", borderRadius: 10 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                    <span style={{ fontWeight: 500, fontSize: 14 }}>{sub.substitute}</span>
+                    <span style={{ fontSize: 11, padding: "1px 7px", borderRadius: 10, background: "#fff", color: "var(--green-600)", border: "0.5px solid var(--green-100)" }}>{Math.round(sub.similarity_score * 100)}% match</span>
                   </div>
+                  <p style={{ fontSize: 13, color: "#666", margin: 0, lineHeight: 1.5 }}>{sub.effect}</p>
                 </div>
               ))}
             </div>
@@ -330,43 +277,35 @@ export default function RecipeDetailPage() {
         </div>
       )}
 
-      {/* Instructions */}
       <div className="card" style={{ padding: 20, marginBottom: 32 }}>
         <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 20, color: "#1a1a1a" }}>Instructions</h2>
         <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 16 }}>
           {recipe.steps.map((step: string, i: number) => (
             <li key={i} style={{ display: "flex", gap: 16, fontSize: 14, color: "#444", lineHeight: 1.6 }}>
-              <span style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--green-50)", color: "var(--green-600)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 500, fontSize: 13, flexShrink: 0 }}>
-                {i + 1}
-              </span>
+              <span style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--green-50)", color: "var(--green-600)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 500, fontSize: 13, flexShrink: 0 }}>{i + 1}</span>
               <span style={{ paddingTop: 4 }}>{step}</span>
             </li>
           ))}
         </ol>
       </div>
 
-      {/* Rating */}
       {isAuthenticated && !isOwner && (
         <div className="card" style={{ padding: 20, marginBottom: 32 }}>
           <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 12, color: "#1a1a1a" }}>Rate this recipe</h2>
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            {[1, 2, 3, 4, 5].map((star) => (
+            {[1,2,3,4,5].map((star) => (
               <button key={star} onClick={() => { setRating(star); rateMutation.mutate(star); }} onMouseEnter={() => setHoverRating(star)} onMouseLeave={() => setHoverRating(0)}
-                style={{ fontSize: 28, background: "none", border: "none", cursor: "pointer", color: star <= (hoverRating || rating) ? "#BA7517" : "#ddd", transition: "color 0.1s" }}>
-                ★
-              </button>
+                style={{ fontSize: 28, background: "none", border: "none", cursor: "pointer", color: star <= (hoverRating || rating) ? "#BA7517" : "#ddd", transition: "color 0.1s" }}>★</button>
             ))}
             {rating > 0 && <span style={{ fontSize: 13, color: "#888", marginLeft: 8 }}>Thanks for rating!</span>}
           </div>
         </div>
       )}
 
-      {/* Comments */}
       <div>
         <h2 style={{ fontSize: 16, fontWeight: 500, marginBottom: 16, color: "#1a1a1a" }}>
           Comments {comments?.total > 0 && <span style={{ color: "#888", fontWeight: 400 }}>({comments.total})</span>}
         </h2>
-
         {isAuthenticated ? (
           <div className="card" style={{ padding: 16, marginBottom: 20 }}>
             <textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Share your thoughts..." className="input" style={{ minHeight: 80, resize: "vertical", marginBottom: 10 }} />
@@ -379,26 +318,21 @@ export default function RecipeDetailPage() {
             <Link href="/login" style={{ color: "var(--green-400)", fontWeight: 500, textDecoration: "none" }}>Sign in</Link> to leave a comment.
           </div>
         )}
-
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {comments?.results?.map((c: any) => (
             <div key={c.id} className="card" style={{ padding: 16 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                <div style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--green-50)", color: "var(--green-600)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 500 }}>
-                  {c.username[0].toUpperCase()}
-                </div>
+                <div style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--green-50)", color: "var(--green-600)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 500 }}>{c.username[0].toUpperCase()}</div>
                 <span style={{ fontSize: 13, fontWeight: 500, color: "#1a1a1a" }}>{c.username}</span>
                 <span style={{ fontSize: 12, color: "#aaa", marginLeft: "auto" }}>{new Date(c.created_at).toLocaleDateString()}</span>
                 {user?.username === c.username && (
-                  <button onClick={() => deleteCommentMutation.mutate(c.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "#ccc", fontSize: 16, padding: "0 4px" }} title="Delete">×</button>
+                  <button onClick={() => deleteCommentMutation.mutate(c.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "#ccc", fontSize: 16, padding: "0 4px" }}>×</button>
                 )}
               </div>
               <p style={{ fontSize: 14, color: "#444", lineHeight: 1.6, margin: 0 }}>{c.body}</p>
             </div>
           ))}
-          {comments?.results?.length === 0 && (
-            <p style={{ color: "#aaa", fontSize: 14, textAlign: "center", padding: "24px 0" }}>No comments yet. Be the first!</p>
-          )}
+          {comments?.results?.length === 0 && <p style={{ color: "#aaa", fontSize: 14, textAlign: "center", padding: "24px 0" }}>No comments yet. Be the first!</p>}
         </div>
       </div>
     </div>

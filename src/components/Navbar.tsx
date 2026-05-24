@@ -8,9 +8,7 @@ export default function Navbar() {
   const { user, isAuthenticated, logout, fetchMe } = useAuthStore();
   const router = useRouter();
 
-  useEffect(() => {
-    fetchMe();
-  }, []);
+  useEffect(() => { fetchMe(); }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -34,6 +32,7 @@ export default function Navbar() {
 
           {isAuthenticated ? (
             <>
+              <Link href="/collections" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>Collections</Link>
               <Link href="/recipes/new" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>+ New Recipe</Link>
               <Link href="/profile" className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>
                 <span style={{ width: 22, height: 22, borderRadius: "50%", background: "var(--green-50)", color: "var(--green-600)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 500, marginRight: 6 }}>
@@ -41,9 +40,7 @@ export default function Navbar() {
                 </span>
                 {user?.username}
               </Link>
-              <button onClick={handleLogout} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>
-                Sign out
-              </button>
+              <button onClick={handleLogout} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>Sign out</button>
             </>
           ) : (
             <>
