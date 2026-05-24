@@ -1,6 +1,6 @@
 "use client";
 import { useAuthStore } from "@/store/authStore";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,19 +10,21 @@ import RecipeCard from "@/components/RecipeCard";
 export default function ProfilePage() {
   const { user, isAuthenticated, logout, fetchMe } = useAuthStore();
   const router = useRouter();
-  const [tab, setTab] = useState<"recipes" | "saved">("recipes");
+  const queryClient = useQueryClient();
+  const [tab, setTab] = useState<"recipes" | "saved" | "collections">("recipes");
   const [changingPassword, setChangingPassword] = useState(false);
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [pwMsg, setPwMsg] = useState("");
   const [pwError, setPwError] = useState("");
+  const [newCollectionName, setNewCollectionName] = useState("");
+  const [creatingCollection, setCreatingCollection] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) { router.push("/login"); return; }
     fetchMe();
   }, [isAuthenticated]);
 
-  // My recipes — filter by user_id on client since backend doesn't have /users/me/recipes
   const { data: allRecipes } = useQuery({
     queryKey: ["all-recipes-profile"],
     enabled: isAuthenticated && !!user,
@@ -43,6 +45,24 @@ export default function ProfilePage() {
     },
   });
 
+  const { data: collections } = useQuery({
+    queryKey: ["collections"],
+    enabled: isAuthenticated,
+    queryFn: async () => {
+      const { data } = await api.get("/collections");
+      return data;
+    },
+  });
+
+  const createCollectionMutation = useMutation({
+    mutationFn: async (name: string) => api.post("/collections", { name }),
+    onSuccess: () => {
+      setNewCollectionName("");
+      setCreatingCollection(false);
+      queryClient.invalidateQueries({ queryKey: ["collections"] });
+    },
+  });
+
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwMsg(""); setPwError("");
@@ -56,10 +76,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handleLogout = async () => {
-    await logout();
-    router.push("/");
-  };
+  const handleLogout = async () => { await logout(); router.push("/"); };
 
   if (!user) return null;
   const initials = user.username.slice(0, 2).toUpperCase();
@@ -68,7 +85,6 @@ export default function ProfilePage() {
   return (
     <div style={{ maxWidth: 800, margin: "0 auto", padding: "32px 16px 64px" }}>
 
-      {/* Profile header */}
       <div className="card" style={{ padding: 28, marginBottom: 24, display: "flex", alignItems: "center", gap: 20 }}>
         <div style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--green-50)", color: "var(--green-600)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 500, flexShrink: 0 }}>
           {initials}
@@ -85,19 +101,12 @@ export default function ProfilePage() {
           )}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <Link href="/recipes/new" className="btn-primary" style={{ fontSize: 13, padding: "6px 14px", textAlign: "center" }}>
-            + New recipe
-          </Link>
-          <button onClick={() => setChangingPassword(!changingPassword)} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>
-            Change password
-          </button>
-          <button onClick={handleLogout} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px", color: "#A32D2D", borderColor: "#F7C1C1" }}>
-            Sign out
-          </button>
+          <Link href="/recipes/new" className="btn-primary" style={{ fontSize: 13, padding: "6px 14px", textAlign: "center" }}>+ New recipe</Link>
+          <button onClick={() => setChangingPassword(!changingPassword)} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px" }}>Change password</button>
+          <button onClick={handleLogout} className="btn-secondary" style={{ fontSize: 13, padding: "6px 14px", color: "#A32D2D", borderColor: "#F7C1C1" }}>Sign out</button>
         </div>
       </div>
 
-      {/* Change password */}
       {changingPassword && (
         <div className="card" style={{ padding: 24, marginBottom: 24 }}>
           <h2 style={{ fontSize: 15, fontWeight: 500, color: "#1a1a1a", marginBottom: 16 }}>Change password</h2>
@@ -120,25 +129,24 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* Stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 24 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 24 }}>
         {[
           { label: "My recipes", value: myRecipes.length },
-          { label: "Saved recipes", value: savedRecipes?.total ?? 0 },
+          { label: "Saved", value: savedRecipes?.total ?? 0 },
+          { label: "Collections", value: collections?.length ?? 0 },
           { label: "Member since", value: new Date(user.created_at).toLocaleDateString("en", { month: "short", year: "numeric" }) },
         ].map(({ label, value }) => (
           <div key={label} style={{ background: "#fff", border: "0.5px solid #e4e4dc", borderRadius: 12, padding: 16, textAlign: "center" }}>
-            <div style={{ fontSize: 22, fontWeight: 500, color: "var(--green-400)", marginBottom: 4 }}>{value}</div>
+            <div style={{ fontSize: 20, fontWeight: 500, color: "var(--green-400)", marginBottom: 4 }}>{value}</div>
             <div style={{ fontSize: 12, color: "#888" }}>{label}</div>
           </div>
         ))}
       </div>
 
-      {/* Tabs */}
       <div style={{ display: "flex", borderBottom: "0.5px solid #e4e4dc", marginBottom: 20 }}>
-        {(["recipes", "saved"] as const).map((t) => (
+        {(["recipes", "saved", "collections"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} style={{ padding: "10px 20px", background: "none", border: "none", cursor: "pointer", fontSize: 14, fontWeight: tab === t ? 500 : 400, color: tab === t ? "var(--green-400)" : "#888", borderBottom: tab === t ? "2px solid var(--green-400)" : "2px solid transparent", marginBottom: -1, transition: "all 0.15s" }}>
-            {t === "recipes" ? "My recipes" : "Saved recipes"}
+            {t === "recipes" ? "My Recipes" : t === "saved" ? "Saved" : "Collections"}
           </button>
         ))}
       </div>
@@ -146,7 +154,7 @@ export default function ProfilePage() {
       {tab === "recipes" && (
         myRecipes.length === 0 ? (
           <div style={{ textAlign: "center", padding: "48px 16px" }}>
-            <p style={{ color: "#888", marginBottom: 16 }}>You haven't created any recipes yet.</p>
+            <p style={{ color: "#888", marginBottom: 16 }}>No recipes yet.</p>
             <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
               <Link href="/recipes/new" className="btn-primary" style={{ display: "inline-flex" }}>Create a recipe</Link>
               <Link href="/generate" className="btn-secondary" style={{ display: "inline-flex" }}>Generate with AI</Link>
@@ -170,6 +178,41 @@ export default function ProfilePage() {
             {savedRecipes?.results?.map((recipe: any) => <RecipeCard key={recipe.id} recipe={recipe} />)}
           </div>
         )
+      )}
+
+      {tab === "collections" && (
+        <div>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
+            <button onClick={() => setCreatingCollection(!creatingCollection)} className="btn-primary" style={{ fontSize: 13 }}>+ New collection</button>
+          </div>
+          {creatingCollection && (
+            <div className="card" style={{ padding: 16, marginBottom: 16 }}>
+              <form onSubmit={(e) => { e.preventDefault(); if (newCollectionName.trim()) createCollectionMutation.mutate(newCollectionName.trim()); }} style={{ display: "flex", gap: 8 }}>
+                <input value={newCollectionName} onChange={(e) => setNewCollectionName(e.target.value)} placeholder="e.g. Weeknight Dinners..." className="input" style={{ flex: 1 }} autoFocus required />
+                <button type="submit" className="btn-primary" style={{ fontSize: 13 }} disabled={createCollectionMutation.isPending}>Create</button>
+                <button type="button" onClick={() => setCreatingCollection(false)} className="btn-secondary" style={{ fontSize: 13 }}>Cancel</button>
+              </form>
+            </div>
+          )}
+          {collections?.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "48px 16px" }}>
+              <p style={{ color: "#888", marginBottom: 16 }}>No collections yet.</p>
+              <button onClick={() => setCreatingCollection(true)} className="btn-primary">Create your first collection</button>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16 }}>
+              {collections?.map((c: any) => (
+                <Link key={c.id} href={`/collections/${c.id}`} style={{ textDecoration: "none" }}>
+                  <div className="card" style={{ padding: 20, cursor: "pointer" }}>
+                    <div style={{ fontSize: 28, marginBottom: 10 }}>📁</div>
+                    <h3 style={{ fontSize: 14, fontWeight: 500, color: "#1a1a1a", marginBottom: 4 }}>{c.name}</h3>
+                    <p style={{ fontSize: 12, color: "#888" }}>{c.recipe_count} {c.recipe_count === 1 ? "recipe" : "recipes"}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
