@@ -82,7 +82,7 @@ function getImageUrl(title: string, id: string): string {
 
 export default function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { isAuthenticated, user, apiKey, ensureApiKey } = useAuthStore();
+  const { isAuthenticated, user, ensureApiKey } = useAuthStore();
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -135,7 +135,7 @@ export default function RecipeDetailPage() {
     if (!recipe) return;
     setLoadingNutrition(true);
     try {
-      const key = apiKey || await ensureApiKey();
+      const key = await ensureApiKey();
       const ingredients = recipe.ingredients.map((i: any) => `${i.quantity} ${i.unit} ${i.name}`.trim());
       const { data } = await api.post("/ai/nutrition", { ingredients, servings: recipe.servings }, { headers: { "X-API-Key": key } });
       setNutrition(data);
@@ -148,7 +148,7 @@ export default function RecipeDetailPage() {
     setSubstitutions(null);
     setLoadingSubstitutions(true);
     try {
-      const key = apiKey || await ensureApiKey();
+      const key = await ensureApiKey();
       const { data } = await api.post("/ai/substitute", { ingredient, restriction: restriction || null }, { headers: { "X-API-Key": key } });
       setSubstitutions(data);
     } catch {}

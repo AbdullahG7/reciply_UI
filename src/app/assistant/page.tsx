@@ -5,7 +5,7 @@ import api from "@/lib/api";
 import Link from "next/link";
 
 export default function AssistantPage() {
-  const { apiKey, ensureApiKey } = useAuthStore();
+  const { ensureApiKey } = useAuthStore();
   const [preview, setPreview] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [ingredients, setIngredients] = useState<string[]>([]);
@@ -34,7 +34,7 @@ export default function AssistantPage() {
     setError("");
     setResult(null);
     try {
-      const key = apiKey || await ensureApiKey();
+      const key = await ensureApiKey();
       const form = new FormData();
       if (file) form.append("image", file);
       if (ingredients.length > 0) form.append("ingredients", JSON.stringify(ingredients));

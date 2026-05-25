@@ -5,7 +5,7 @@ import api from "@/lib/api";
 import Link from "next/link";
 
 export default function RecognizePage() {
-  const { apiKey, ensureApiKey } = useAuthStore();
+  const { ensureApiKey } = useAuthStore();
   const [preview, setPreview] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<any>(null);
@@ -31,7 +31,7 @@ export default function RecognizePage() {
     setLoading(true);
     setError("");
     try {
-      const key = apiKey || await ensureApiKey();
+      const key = await ensureApiKey();
       const form = new FormData();
       form.append("image", file);
       const { data } = await api.post("/ai/recognize", form, {
